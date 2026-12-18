@@ -40,6 +40,30 @@ describe('Swagger (e2e)', () => {
     );
   });
 
+  it('documenta usuarios y la ficha del alumno', () => {
+    expect(Object.keys(document.paths['/v1/users'])).toEqual(
+      expect.arrayContaining(['get', 'post']),
+    );
+    expect(Object.keys(document.paths['/v1/users/{id}'])).toEqual(
+      expect.arrayContaining(['get', 'patch', 'delete']),
+    );
+    expect(Object.keys(document.paths['/v1/users/{id}/info'])).toEqual(
+      expect.arrayContaining(['get', 'put']),
+    );
+    const params = document.paths['/v1/users'].get.parameters.map(
+      (p: { name: string }) => p.name,
+    );
+    expect(params).toEqual(
+      expect.arrayContaining(['roleId', 'active', 'search']),
+    );
+    expect(document.components.schemas).toHaveProperty('UserResponse');
+    expect(document.components.schemas).toHaveProperty('UserInfoResponse');
+    // El hash de la contraseña nunca aparece en la respuesta documentada.
+    expect(
+      JSON.stringify(document.components.schemas.UserResponse),
+    ).not.toContain('password');
+  });
+
   it('describe el body de creación desde el esquema Zod', () => {
     const post = document.paths['/v1/roles'].post;
     const body = JSON.stringify(post.requestBody);

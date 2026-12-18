@@ -7,6 +7,7 @@ import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { RoleModule } from './role/role.module.js';
+import { UserModule } from './user/user.module.js';
 import { envFilePath, envSchema, type Env } from './config/env.js';
 import { baseTypeOrmOptions } from './database/typeorm.options.js';
 
@@ -42,6 +43,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'stronger-backend',
     }),
     RoleModule,
+    UserModule,
   ],
   controllers: [AppController],
   providers: [

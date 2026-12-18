@@ -34,6 +34,8 @@ export function baseTypeOrmOptions(
     // Supabase exige TLS; su certificado no está en el almacén de Node por defecto.
     ssl: env.DATABASE_SSL ? { rejectUnauthorized: false } : false,
     synchronize: false,
+    // gen_random_uuid() viene en Postgres 13+ (y en Supabase): sin extensiones extra.
+    uuidExtension: 'pgcrypto',
     migrations: [migrationsGlob],
     migrationsTableName: 'typeorm_migrations',
   };

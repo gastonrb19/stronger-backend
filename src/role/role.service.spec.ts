@@ -143,8 +143,8 @@ describe('RoleService', () => {
       );
     });
 
-    it('responde 409 si el rol tiene usuarios', async () => {
-      repo.delete.mockRejectedValue(pgError('23503'));
+    it('responde 409 si el rol tiene usuarios (FK con ON DELETE RESTRICT)', async () => {
+      repo.delete.mockRejectedValue(pgError('23001'));
       await expect(service.remove(3)).rejects.toThrow(
         'El rol tiene usuarios asignados',
       );
