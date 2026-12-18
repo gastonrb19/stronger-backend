@@ -1,0 +1,37 @@
+import { z } from 'zod';
+
+/** "true"/"1" → true; "false"/"0"/"" → false. `z.coerce.boolean()` would turn "false" into true. */
+const booleanFromString = z
+  .enum(['true', 'false', '1', '0', ''])
+  .default('false')
+  .transform((value) => value === 'true' || value === '1');
+
+/** Variables de entorno que la app necesita, validadas al arrancar. */
+export const envSchema = z.object({
+  NODE_ENV: z
+    .enum(['development', 'test', 'production'])
+    .default('development'),
+  HOST: z.string().min(1).default('0.0.0.0'),
+  PORT: z.coerce.number().int().positive().default(3000),
+  DATABASE_URL: z
+    .string()
+    .regex(/^postgres(ql)?:\/\//, 'DATABASE_URL debe ser una URL postgres://'),
+  DATABASE_SSL: booleanFromString,
+  APP_TZ: z.string().min(1).default('America/Santiago'),
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Archivo .env según el entorno: Vitest corre con NODE_ENV=test. */
+export function envFilePath(nodeEnv = process.env.NODE_ENV): string {
+  return nodeEnv === 'test' ? '.env.test' : '.env';
+}

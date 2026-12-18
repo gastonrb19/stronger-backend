@@ -1,8 +1,9 @@
-# Base de datos local para stronger-backend.
-# Los valores coinciden con TypeOrmModule.forRoot en src/app.module.ts.
+# Base de datos local para stronger-backend (solo Postgres; la API corre con `pnpm start:dev`).
+# Crea dos bases: `stronger` (desarrollo) y `stronger_test` (tests e2e).
+# Los valores coinciden con DATABASE_URL en .env y .env.test.
 #
-#   docker compose up -d      # levantar
-#   docker compose down       # detener (los datos se conservan)
+#   pnpm db:up        # levantar (docker compose up -d --wait)
+#   pnpm db:down      # detener (los datos se conservan)
 #   docker compose down -v    # detener y borrar los datos
 
 services:
@@ -13,17 +14,20 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: test
+      POSTGRES_DB: stronger
+      TZ: UTC
     ports:
       - '5432:5432'
     volumes:
       # Desde Postgres 18 el volumen se monta en /var/lib/postgresql (no en .../data)
-      - postgres-data:/var/lib/postgresql
+      - pgdata:/var/lib/postgresql
+      # Solo se ejecuta cuando el volumen está vacío (primera vez)
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d test']
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d stronger']
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  postgres-data:
+  pgdata:
