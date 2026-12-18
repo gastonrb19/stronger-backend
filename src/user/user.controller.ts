@@ -12,6 +12,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiUnauthorizedResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -22,6 +25,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import { Can } from '@nestjs/authorization';
+import { AdminPolicy } from '../auth/policies/admin.policy.js';
 import { errorResponseSchema } from '../common/dto/error-response.dto.js';
 import { createUserSchema, type CreateUserDto } from './dto/create-user.dto.js';
 import { listUsersSchema, type ListUsersDto } from './dto/list-users.dto.js';
@@ -37,8 +42,18 @@ const userIdParam = {
   description: 'Id del usuario',
 } as const;
 
-/** CRUD de usuarios. Desde la etapa de auth queda solo para el admin. */
+/** CRUD de usuarios. Solo para el admin. */
 @ApiTags('Usuarios')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({
+  description: 'Sin sesión o token vencido',
+  standardSchema: errorResponseSchema,
+})
+@ApiForbiddenResponse({
+  description: 'Solo para el admin',
+  standardSchema: errorResponseSchema,
+})
+@Can(AdminPolicy, 'manage')
 @ApiBadRequestResponse({
   description: 'Datos inválidos (mensajes de validación en `message`)',
   standardSchema: errorResponseSchema,

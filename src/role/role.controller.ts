@@ -11,6 +11,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiUnauthorizedResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -21,6 +24,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import { Can } from '@nestjs/authorization';
+import { AdminPolicy } from '../auth/policies/admin.policy.js';
 import { errorResponseSchema } from '../common/dto/error-response.dto.js';
 import { createRoleSchema, type CreateRoleDto } from './dto/create-role.dto.js';
 import { roleIdSchema } from './dto/role-id.dto.js';
@@ -29,8 +34,18 @@ import { updateRoleSchema, type UpdateRoleDto } from './dto/update-role.dto.js';
 import type { RoleResponse } from './interfaces/role.interface.js';
 import { RoleService } from './role.service.js';
 
-/** CRUD de roles. Desde la etapa de auth queda solo para el admin. */
+/** CRUD de roles. Solo para el admin. */
 @ApiTags('Roles')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({
+  description: 'Sin sesión o token vencido',
+  standardSchema: errorResponseSchema,
+})
+@ApiForbiddenResponse({
+  description: 'Solo para el admin',
+  standardSchema: errorResponseSchema,
+})
+@Can(AdminPolicy, 'manage')
 @ApiBadRequestResponse({
   description: 'Datos inválidos (mensajes de validación en `message`)',
   standardSchema: errorResponseSchema,

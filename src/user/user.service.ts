@@ -4,9 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { PasswordHasher } from '@nestjs/authentication';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { PasswordHasher, TokenService } from '@nestjs/authentication';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import {
   isForeignKeyViolation,
   isUniqueViolation,
@@ -24,6 +24,8 @@ export class UserService {
     @InjectRepository(User)
     private readonly users: Repository<User>,
     private readonly passwordHasher: PasswordHasher,
+    private readonly tokens: TokenService,
+    @InjectDataSource() private readonly db: DataSource,
   ) {}
 
   async create(dto: CreateUserDto): Promise<UserResponse> {
@@ -81,19 +83,62 @@ export class UserService {
     const values: Partial<User> = { ...changes };
     if (password !== undefined)
       values.passwordHash = await this.passwordHasher.hash(password);
-    try {
-      const result = await this.users.update({ id }, values);
-      if (!result.affected) throw this.notFound(id);
-    } catch (error) {
-      throw this.mapWriteError(error, dto);
-    }
+    await this.write(id, values);
+    // Si el admin cambia la contraseña, se cierran las sesiones del usuario.
+    if (password !== undefined) await this.tokens.revokeAll(id);
     return this.findOne(id);
   }
 
-  /** Desactiva al usuario (no lo borra): conserva pagos, reservas y su ficha. */
+  /** Desactiva al usuario (no lo borra) y cierra sus sesiones. */
   async deactivate(id: string): Promise<void> {
-    const result = await this.users.update({ id }, { active: false });
-    if (!result.affected) throw this.notFound(id);
+    await this.write(id, { active: false });
+    await this.tokens.revokeAll(id);
+  }
+
+  private async write(id: string, values: Partial<User>): Promise<void> {
+    // Solo un cambio de rol o una desactivación pueden dejar al gimnasio sin admin.
+    const mayRemoveAdmin =
+      values.active === false || values.roleId !== undefined;
+    let affected: number;
+    try {
+      affected = mayRemoveAdmin
+        ? await this.db.transaction((manager) =>
+            this.updateKeepingAnAdmin(manager, id, values),
+          )
+        : ((await this.users.update({ id }, values)).affected ?? 0);
+    } catch (error) {
+      throw this.mapWriteError(error, values);
+    }
+    if (!affected) throw this.notFound(id);
+  }
+
+  /**
+   * Regla U9: el último admin activo no se puede desactivar ni cambiar de rol.
+   * Bloquea las filas de los admins activos (FOR UPDATE), así dos cambios
+   * simultáneos sobre admins distintos no pueden dejar cero.
+   */
+  private async updateKeepingAnAdmin(
+    manager: EntityManager,
+    id: string,
+    values: Partial<User>,
+  ): Promise<number> {
+    const admins = await manager.query<{ id: string; role_id: number }[]>(
+      `SELECT u.id, u.role_id FROM users u JOIN roles r ON r.id = u.role_id
+       WHERE r.name = 'admin' AND u.active FOR UPDATE OF u`,
+    );
+    const target = admins.find((admin) => admin.id === id);
+    if (target && admins.length === 1) {
+      const staysAdmin =
+        values.active !== false &&
+        (values.roleId === undefined || values.roleId === target.role_id);
+      if (!staysAdmin) {
+        throw new ConflictException(
+          'No se puede desactivar ni quitar el rol al último admin activo',
+        );
+      }
+    }
+    const result = await manager.getRepository(User).update({ id }, values);
+    return result.affected ?? 0;
   }
 
   private mapWriteError(

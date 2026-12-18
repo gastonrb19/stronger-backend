@@ -1,12 +1,17 @@
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiUnauthorizedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { Can } from '@nestjs/authorization';
+import { AdminPolicy } from '../auth/policies/admin.policy.js';
 import { errorResponseSchema } from '../common/dto/error-response.dto.js';
 import {
   upsertUserInfoSchema,
@@ -19,6 +24,16 @@ import { UserInfoService } from './user-info.service.js';
 
 /** Ficha del alumno (datos iniciales del perfil de carga): una por usuario. */
 @ApiTags('Usuarios')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({
+  description: 'Sin sesión o token vencido',
+  standardSchema: errorResponseSchema,
+})
+@ApiForbiddenResponse({
+  description: 'Solo para el admin',
+  standardSchema: errorResponseSchema,
+})
+@Can(AdminPolicy, 'manage')
 @ApiParam({ name: 'id', format: 'uuid', description: 'Id del usuario' })
 @ApiBadRequestResponse({
   description: 'Datos inválidos (mensajes de validación en `message`)',

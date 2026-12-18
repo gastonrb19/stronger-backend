@@ -64,6 +64,38 @@ describe('Swagger (e2e)', () => {
     ).not.toContain('password');
   });
 
+  it('documenta login, renovación, logout y mi perfil', () => {
+    for (const path of [
+      '/v1/auth/login',
+      '/v1/auth/refresh',
+      '/v1/auth/logout',
+      '/v1/me/password',
+    ]) {
+      expect(document.paths[path]?.post).toBeDefined();
+    }
+    expect(Object.keys(document.paths['/v1/me'])).toEqual(
+      expect.arrayContaining(['get', 'patch']),
+    );
+    expect(
+      Object.keys(document.paths['/v1/auth/login'].post.responses),
+    ).toEqual(expect.arrayContaining(['200', '400', '401', '429']));
+    expect(document.components.schemas).toHaveProperty('LoginResponse');
+    expect(document.components.schemas).toHaveProperty('TokensResponse');
+  });
+
+  it('marca con token Bearer las rutas protegidas, y no el login', () => {
+    expect(document.components).toHaveProperty('securitySchemes.bearer');
+    expect(document.paths['/v1/roles'].get.security).toEqual([{ bearer: [] }]);
+    expect(document.paths['/v1/users/{id}/info'].put.security).toEqual([
+      { bearer: [] },
+    ]);
+    expect(document.paths['/v1/me'].get.security).toEqual([{ bearer: [] }]);
+    expect(document.paths['/v1/auth/login'].post.security).toBeUndefined();
+    expect(Object.keys(document.paths['/v1/roles'].get.responses)).toEqual(
+      expect.arrayContaining(['401', '403']),
+    );
+  });
+
   it('describe el body de creación desde el esquema Zod', () => {
     const post = document.paths['/v1/roles'].post;
     const body = JSON.stringify(post.requestBody);

@@ -1,6 +1,9 @@
 import { envFilePath, envSchema } from './env.js';
 
-const base = { DATABASE_URL: 'postgres://u:p@localhost:5432/db' };
+const base = {
+  DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+  JWT_ACCESS_SECRET: 'x'.repeat(32),
+};
 
 describe('envSchema', () => {
   it('aplica los valores por defecto', () => {
@@ -41,6 +44,15 @@ describe('envSchema', () => {
     expect(envSchema.safeParse({ DATABASE_URL: 'mysql://x' }).success).toBe(
       false,
     );
+  });
+
+  it('exige un JWT_ACCESS_SECRET de al menos 32 bytes', () => {
+    const { JWT_ACCESS_SECRET: _, ...sinSecreto } = base;
+    expect(envSchema.safeParse(sinSecreto).success).toBe(false);
+    expect(
+      envSchema.safeParse({ ...base, JWT_ACCESS_SECRET: 'x'.repeat(31) })
+        .success,
+    ).toBe(false);
   });
 
   it('rechaza un NODE_ENV desconocido', () => {

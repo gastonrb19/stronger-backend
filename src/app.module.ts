@@ -3,6 +3,11 @@ import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from './auth/auth.module.js';
+import { AUTH_LIMITS, IP_THROTTLER } from './auth/auth.constants.js';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -34,6 +39,33 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         migrationsRun: false,
       }),
     }),
+    // Límite por IP; se aplica solo donde se usa ThrottlerGuard (login, refresh, contraseña).
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          name: IP_THROTTLER,
+          ttl: 60_000,
+          limit: AUTH_LIMITS.loginPerIpPerMinute,
+        },
+      ],
+      errorMessage: 'Demasiados intentos. Espera un minuto e intenta de nuevo.',
+    }),
+    // Primero autenticación (su guard global pone el usuario), después autorización:
+    // toda ruta exige sesión salvo @Public(), y permiso salvo @Can.Anyone().
+    AuthenticationModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        accessToken: {
+          key: config.get('JWT_ACCESS_SECRET', { infer: true }),
+          ttl: AUTH_LIMITS.accessTokenTtl,
+        },
+        refreshToken: {
+          ttl: AUTH_LIMITS.refreshTokenTtl,
+          absoluteTtl: AUTH_LIMITS.refreshTokenAbsoluteTtl,
+        },
+      }),
+    }),
+    AuthorizationModule.forRoot(),
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
     // then run `npx @nestjs/observe link` to write your key pair into .env.
@@ -42,6 +74,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'stronger-backend',
     }),
+    AuthModule,
     RoleModule,
     UserModule,
   ],

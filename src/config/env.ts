@@ -18,6 +18,13 @@ export const envSchema = z.object({
     .regex(/^postgres(ql)?:\/\//, 'DATABASE_URL debe ser una URL postgres://'),
   DATABASE_SSL: booleanFromString,
   APP_TZ: z.string().min(1).default('America/Santiago'),
+  /** Secreto HS256 de los tokens de acceso: al menos 32 bytes (`openssl rand -base64 32`). */
+  JWT_ACCESS_SECRET: z
+    .string()
+    .refine(
+      (value) => Buffer.byteLength(value) >= 32,
+      'JWT_ACCESS_SECRET debe tener al menos 32 bytes',
+    ),
   CORS_ORIGINS: z
     .string()
     .default('')
