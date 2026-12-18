@@ -1,13 +1,31 @@
-import {Entity, Column, PrimaryGeneratedColumn} from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  PrimaryGeneratedColumn,
+  Unique,
+  UpdateDateColumn,
+} from 'typeorm';
 
-@Entity()
+/** Rol de un usuario (diagrama: ROLE). Catálogo corto: admin, student. */
+@Entity({ name: 'roles' })
+@Unique('uq_roles_name', ['name'])
 export class Role {
-    @PrimaryGeneratedColumn()
-    id: number;
+  @PrimaryGeneratedColumn('identity', {
+    type: 'smallint',
+    primaryKeyConstraintName: 'pk_roles',
+  })
+  id: number;
 
-    @Column()
-    roleName : string;
+  @Column({ type: 'varchar', length: 50 })
+  name: string;
 
-    @Column({nullable: true})
-    roleDescription?: string;
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  description: string | null;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt: Date;
 }

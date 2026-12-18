@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { AppModule, ObserveInstrument } from './app.module.js';
 import type { Env } from './config/env.js';
+import { configureApp } from './app.setup.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -9,9 +10,7 @@ async function bootstrap() {
   });
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
-  // Todas las rutas de la API van bajo /v1 (la app móvil fija la versión).
-  app.setGlobalPrefix('v1');
-  app.enableShutdownHooks();
+  configureApp(app);
 
   // Las apps nativas no usan CORS; solo hace falta para Expo web.
   const origins = config.get('CORS_ORIGINS', { infer: true });

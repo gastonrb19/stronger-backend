@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import './config/zod.js';
+import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { createObserveModule } from '@nestjs/observe';
@@ -42,6 +44,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     RoleModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Valida todo parámetro que declare `schema` (DTO de Zod); 400 si no cumple.
+    { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
+  ],
 })
 export class AppModule {}
