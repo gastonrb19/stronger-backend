@@ -13,6 +13,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { RoleModule } from './role/role.module.js';
 import { UserModule } from './user/user.module.js';
+import { InvitationModule } from './invitation/invitation.module.js';
 import { envFilePath, envSchema, type Env } from './config/env.js';
 import { baseTypeOrmOptions } from './database/typeorm.options.js';
 
@@ -77,6 +78,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     RoleModule,
     UserModule,
+    InvitationModule,
   ],
   controllers: [AppController],
   providers: [

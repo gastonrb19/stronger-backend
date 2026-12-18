@@ -25,6 +25,11 @@ export const envSchema = z.object({
       (value) => Buffer.byteLength(value) >= 32,
       'JWT_ACCESS_SECRET debe tener al menos 32 bytes',
     ),
+  /**
+   * Base del enlace de invitación que abre la app. En Expo Go el esquema es
+   * distinto (ej. exp://192.168.x.x:8081/--/invite).
+   */
+  INVITE_LINK_BASE: z.string().min(1).default('stronger://invite'),
   CORS_ORIGINS: z
     .string()
     .default('')

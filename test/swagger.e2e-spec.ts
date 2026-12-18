@@ -83,6 +83,27 @@ describe('Swagger (e2e)', () => {
     expect(document.components.schemas).toHaveProperty('TokensResponse');
   });
 
+  it('documenta las invitaciones y el registro', () => {
+    expect(Object.keys(document.paths['/v1/invitations'])).toEqual(
+      expect.arrayContaining(['get', 'post']),
+    );
+    expect(document.paths['/v1/invitations/{id}'].delete).toBeDefined();
+    expect(
+      document.paths['/v1/invitations/{token}'].get.security,
+    ).toBeUndefined();
+    const register = document.paths['/v1/auth/register'].post;
+    expect(register.security).toBeUndefined();
+    expect(Object.keys(register.responses)).toEqual(
+      expect.arrayContaining(['201', '400', '404', '409', '410', '429']),
+    );
+    expect(document.components.schemas).toHaveProperty(
+      'CreatedInvitationResponse',
+    );
+    expect(document.components.schemas).toHaveProperty(
+      'PublicInvitationResponse',
+    );
+  });
+
   it('marca con token Bearer las rutas protegidas, y no el login', () => {
     expect(document.components).toHaveProperty('securitySchemes.bearer');
     expect(document.paths['/v1/roles'].get.security).toEqual([{ bearer: [] }]);

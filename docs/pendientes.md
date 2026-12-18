@@ -22,6 +22,23 @@ Al resolver uno, se borra de aquí (y si es una decisión, pasa a `reglas-negoci
 - [ ] Al publicar, generar un `JWT_ACCESS_SECRET` propio para producción (no reutilizar el del `.env` de desarrollo).
 - [ ] Paginación del listado de usuarios si crece el número de alumnos (hoy devuelve todos).
 
+## Invitaciones
+
+- [ ] Enviar la invitación por correo cuando el admin indique un correo (regla I3). Depende del proveedor de correo (ver "Por decidir"). Hoy la invitación con correo se crea y queda ligada a ese correo, pero el admin debe compartir el enlace.
+- [ ] Al probar con Expo Go, poner en `.env` `INVITE_LINK_BASE=exp://<IP-de-tu-Mac>:8081/--/invite` (el esquema `stronger://` solo funciona en un build propio de la app).
+- [ ] Opcional: borrar periódicamente las invitaciones vencidas hace más de N meses (hoy se conservan).
+
+##### Frontend
+
+> Decisión: la validación del correo de la invitación se hace en la app (regla I4).
+
+- [ ] Abrir el enlace `stronger://invite?token=…` (deep link de Expo) y consultar la invitación con su token.
+- [ ] Si la invitación trae correo: prellenar el campo y validar que el registro use ese mismo correo.
+- [ ] Si no trae correo: el alumno lo escribe.
+- [ ] Enviar el token y los datos del alumno al registro.
+- [ ] Mostrar un mensaje claro si la invitación venció o ya se usó.
+- [ ] Admin: botón para compartir el enlace (hoja de compartir de iOS / WhatsApp).
+
 ## Limpieza
 
 - [ ] Volumen de Docker viejo `stronger-backend_postgres-data` (base `test` anterior). Si no se necesita: `docker volume rm stronger-backend_postgres-data`.

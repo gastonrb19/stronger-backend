@@ -48,9 +48,11 @@ export async function createUserAndLogin(
   };
 }
 
-/** Deja la base sin usuarios ni sesiones (los roles de sistema se conservan). */
+/** Deja la base sin usuarios, invitaciones ni sesiones (los roles de sistema se conservan). */
 export async function resetUsers(app: INestApplication<App>): Promise<void> {
   await app
     .get(DataSource)
-    .query('TRUNCATE users, refresh_tokens, refresh_token_families CASCADE');
+    .query(
+      'TRUNCATE users, invitations, refresh_tokens, refresh_token_families CASCADE',
+    );
 }

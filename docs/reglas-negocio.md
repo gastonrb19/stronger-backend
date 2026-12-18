@@ -69,8 +69,19 @@ Estado: ✅ implementada · 🕒 decidida, se implementa en la etapa indicada.
 
 | # | Regla | Estado |
 |---|---|---|
-| I1 | No hay registro abierto: un alumno solo crea su cuenta con un enlace de invitación del admin (`stronger://invite?token=…`). | 🕒 Etapa 4 |
-| I2 | La invitación vence a los 7 días y sirve una sola vez. Se guarda solo el hash del token. | 🕒 Etapa 4 |
+| I1 | No hay registro abierto: un alumno solo crea su cuenta con un enlace de invitación del admin (`stronger://invite?token=…`). | ✅ |
+| I2 | La invitación vence a los 7 días y sirve una sola vez. Se guarda solo el hash del token. | ✅ |
+| I3 | El correo de la invitación es **opcional**. Sin correo, el admin genera el enlace y lo comparte (por ejemplo, por WhatsApp). Con correo, la invitación queda ligada a ese correo y se le envía directamente. | ✅ (el envío por correo queda pendiente) |
+| I4 | Al crearla, la API devuelve el token y el enlace (única vez que se entregan). Al abrir el enlace, `GET /v1/invitations/:token` devuelve el correo y el nombre (si tiene); el **frontend** prellena y valida que el registro use ese correo. | ✅ backend · 🕒 frontend |
+| I5 | El registro deja la sesión iniciada: responde con los tokens y el usuario, igual que el login. | ✅ |
+| I6 | Al registrarse, el alumno queda con rol `student` y se crea su ficha con la fecha de ingreso igual al día del registro (en `America/Santiago`); el entrenador completa el resto. | ✅ |
+| I7 | El backend también valida el correo: si la invitación tiene correo, un registro con otro correo se rechaza (400), aunque la app ya lo valide. | ✅ |
+| I8 | El nombre de la invitación es opcional y solo sirve para prellenar el registro. | ✅ |
+| I9 | El admin lista las invitaciones (por defecto las pendientes; también usadas, vencidas o todas) y puede anular una pendiente. Una usada no se borra: queda como historial de quién invitó a quién (409). | ✅ |
+| I10 | Enlace que no existe: 404. Enlace usado o vencido: 410, con un mensaje distinto para cada caso (la app puede pedirle al alumno una invitación nueva). | ✅ |
+| I11 | Un registro rechazado (correo de otra invitación, correo ya registrado, datos inválidos) **no gasta** la invitación. | ✅ |
+| I12 | Si dos personas usan el mismo enlace a la vez, solo una crea la cuenta; la otra recibe 410. | ✅ |
+| I13 | El registro tiene el mismo límite que el login: 7 intentos por minuto por IP (429). | ✅ |
 
 ## Agenda (schedule)
 
