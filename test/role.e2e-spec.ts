@@ -1,6 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { z } from 'zod';
+import { roleResponseSchema } from '../src/role/dto/role-response.dto.js';
 import { createTestApp } from './utils/create-test-app.js';
 
 describe('Roles (e2e)', () => {
@@ -22,6 +24,8 @@ describe('Roles (e2e)', () => {
       'admin',
       'student',
     ]);
+    // La respuesta real cumple el esquema que documenta Swagger.
+    expect(z.array(roleResponseSchema).safeParse(res.body).success).toBe(true);
   });
 
   it('CRUD completo de un rol', async () => {
@@ -33,7 +37,7 @@ describe('Roles (e2e)', () => {
       name: 'coach',
       description: 'Ayudante',
     });
-    expect(created.body).toHaveProperty('createdAt');
+    expect(roleResponseSchema.safeParse(created.body).success).toBe(true);
     const id = created.body.id as number;
 
     await http

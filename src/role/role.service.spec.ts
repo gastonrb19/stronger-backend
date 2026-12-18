@@ -47,8 +47,8 @@ describe('RoleService', () => {
         id: 3,
         name: 'coach',
         description: null,
-        createdAt: role().createdAt,
-        updatedAt: role().updatedAt,
+        createdAt: '2026-12-01T00:00:00.000Z',
+        updatedAt: '2026-12-01T00:00:00.000Z',
       });
       expect(repo.create).toHaveBeenCalledWith({
         name: 'coach',

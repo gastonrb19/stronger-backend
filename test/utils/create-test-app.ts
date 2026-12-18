@@ -4,14 +4,22 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
 
+interface CreateTestAppOptions {
+  /** Se ejecuta antes de app.init() (ej. setupSwagger). */
+  beforeInit?: (app: INestApplication<App>) => void;
+}
+
 /** La app completa contra la base stronger_test, con la misma configuración HTTP que main.ts. */
-export async function createTestApp(): Promise<INestApplication<App>> {
+export async function createTestApp(
+  options: CreateTestAppOptions = {},
+): Promise<INestApplication<App>> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
   }).compile();
   const app = configureApp(
     moduleRef.createNestApplication<INestApplication<App>>(),
   );
+  options.beforeInit?.(app);
   await app.init();
   return app;
 }

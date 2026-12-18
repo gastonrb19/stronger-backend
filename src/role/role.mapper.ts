@@ -6,7 +6,7 @@ export function toRoleResponse(role: Role): RoleResponse {
     id: role.id,
     name: role.name,
     description: role.description,
-    createdAt: role.createdAt,
-    updatedAt: role.updatedAt,
+    createdAt: role.createdAt.toISOString(),
+    updatedAt: role.updatedAt.toISOString(),
   };
 }
